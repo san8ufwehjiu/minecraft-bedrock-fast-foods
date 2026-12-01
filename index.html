@@ -4,477 +4,386 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fast Food Craft Studio</title>
+<title>Fast Food Craft Creator</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101319;color:white;font-family:Arial,sans-serif}
-header{
- padding:28px 18px;text-align:center;
- background:linear-gradient(130deg,#8c1717,#e43b25,#ff9c27);
- border-bottom:3px solid #ffcf55
-}
-header h1{font-size:29px;margin:0}
-header p{color:#ffe4c7;margin:9px 0 0}
-main{max-width:850px;margin:auto;padding:17px}
-.panel{
- background:#1b2029;border:1px solid #343c49;
- border-radius:16px;padding:17px;margin-bottom:16px
-}
-h2{font-size:19px;margin:0 0 13px}
-p{line-height:1.5}
-button{
- width:100%;border:0;border-radius:12px;padding:16px;
- font-size:16px;font-weight:bold;color:white;
- background:linear-gradient(100deg,#e83e2c,#ff922c);
- margin-top:12px;cursor:pointer
-}
-button:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.tile{background:#292f39;border-radius:12px;padding:12px;text-align:center}
-.tile canvas{width:90px;height:90px;image-rendering:pixelated}
-.tile b{display:block;font-size:12px;margin-top:7px}
-.small{font-size:12px;color:#b9c2cf}
-.status{font-size:13px;color:#cbd3df;margin-top:12px;line-height:1.5}
-.bar{height:8px;background:#333b47;border-radius:9px;overflow:hidden;margin-top:12px}
-.bar div{height:100%;width:0;background:#ffad38}
+body{margin:0;background:#171310;color:#fff;font-family:Arial,sans-serif}
+header{padding:24px 18px;background:linear-gradient(130deg,#a92316,#e66a19);text-align:center}
+h1{margin:0;font-size:29px}
+header p{margin:9px 0 0;color:#ffe4bd}
+main{max-width:850px;margin:auto;padding:18px}
+.panel{background:#28211c;border:1px solid #514033;border-radius:15px;padding:17px;margin-bottom:17px}
+h2{font-size:19px;margin:0 0 12px;color:#ffbd64}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.food{background:#382c24;border-radius:12px;padding:10px;display:flex;align-items:center;gap:10px;min-height:70px}
+.food canvas{width:48px;height:48px;image-rendering:pixelated}
+.food span{font-size:13px;font-weight:bold}
+.machine{padding:12px;background:#382c24;border-radius:10px;margin:8px 0}
+button{width:100%;border:0;border-radius:12px;padding:16px;background:#ed7622;color:#fff;font-size:16px;font-weight:bold}
+button:active{transform:scale(.98)}
+#status{font-size:13px;color:#ffcf91;margin-top:12px;line-height:1.5}
+small{color:#c7b5a5;line-height:1.5}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header>
 <h1>🍔 FAST FOOD CRAFT</h1>
-<p>Ultimate Minecraft Bedrock Add-on Creator</p>
+<p>Real-food-inspired Minecraft food and working kitchen machines</p>
 </header>
 <main>
 <div class="panel">
-<h2>What's included?</h2>
-<div class="grid">
-<div class="tile">🍔<b>Custom Food</b></div>
-<div class="tile">🍟<b>Cooking Recipes</b></div>
-<div class="tile">🥤<b>Blender Machine</b></div>
-<div class="tile">🥣<b>Mixer Machine</b></div>
-<div class="tile">🍗<b>Deep Fryer</b></div>
-<div class="tile">🍕<b>Food Counter</b></div>
+<h2>🍟 Food collection</h2>
+<div class="grid" id="foods"></div>
 </div>
-</div>
-
 <div class="panel">
-<h2>Food texture previews</h2>
-<div class="grid" id="previews"></div>
+<h2>🍳 Kitchen machines</h2>
+<div class="machine">🥤 Blender — make smoothies and milkshakes</div>
+<div class="machine">🥣 Mixer — make mixed foods and batters</div>
+<div class="machine">🍗 Deep Fryer — make crispy fried foods</div>
+<div class="machine">🔪 Preparation Counter — prepare meals</div>
 </div>
-
 <div class="panel">
-<h2>Create your add-on</h2>
-<p class="small">Creates a Behavior Pack and Resource Pack together in one Minecraft add-on.</p>
-<div class="bar"><div id="progress"></div></div>
-<div class="status" id="status">Ready to create your add-on.</div>
-<button id="create">CREATE & DOWNLOAD ADD-ON</button>
+<h2>📦 Create your add-on</h2>
+<small>This builds a Resource Pack and Behavior Pack together. Food icons are generated as individual pixel-art PNG textures.</small>
+<br><br>
+<button id="build" onclick="buildAddon()">BUILD & DOWNLOAD ADD-ON</button>
+<div id="status">Ready to build.</div>
 </div>
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
-const NS="fastfood";
-
 const foods=[
- ["burger","Classic Burger","minecraft:beef","burger"],
- ["cheeseburger","Cheeseburger","minecraft:beef","burger"],
- ["fries","French Fries","minecraft:potato","fries"],
- ["chicken_nuggets","Chicken Nuggets","minecraft:chicken","nugget"],
- ["fried_chicken","Fried Chicken","minecraft:chicken","nugget"],
- ["pizza","Pizza","minecraft:bread","pizza"],
- ["milkshake","Milkshake","minecraft:milk_bucket","shake"],
- ["strawberry_smoothie","Strawberry Smoothie","minecraft:sweet_berries","shake"],
- ["chocolate_cookie","Chocolate Cookie","minecraft:wheat","cookie"],
- ["taco","Taco","minecraft:cooked_beef","taco"],
- ["hot_dog","Hot Dog","minecraft:cooked_porkchop","sandwich"],
- ["chicken_sandwich","Chicken Sandwich","minecraft:cooked_chicken","sandwich"],
- ["apple_pie","Apple Pie","minecraft:apple","pie"],
- ["onion_rings","Onion Rings","minecraft:onion","fries"],
- ["pancake","Pancakes","minecraft:wheat","meal"],
- ["brownie","Brownie","minecraft:cocoa_beans","cookie"],
- ["donut","Donut","minecraft:wheat","cookie"],
- ["lemonade","Lemonade","minecraft:lemon","drink"]
+["burger","Classic Burger","burger",8],
+["cheeseburger","Cheeseburger","cheese",9],
+["fries","French Fries","fries",5],
+["nuggets","Chicken Nuggets","nuggets",7],
+["fried_chicken","Fried Chicken","chicken",9],
+["pizza","Pepperoni Pizza","pizza",9],
+["milkshake","Vanilla Milkshake","shake",7],
+["strawberry_smoothie","Strawberry Smoothie","smoothie",6],
+["chocolate_cookie","Chocolate Cookie","cookie",5],
+["taco","Taco","taco",7],
+["hot_dog","Hot Dog","hotdog",7],
+["chicken_sandwich","Chicken Sandwich","sandwich",8],
+["apple_pie","Apple Pie","pie",7],
+["onion_rings","Onion Rings","rings",6],
+["pancake","Pancakes","pancake",7],
+["brownie","Chocolate Brownie","brownie",7],
+["donut","Donut","donut",6],
+["lemonade","Lemonade","lemonade",5],
+["chocolate_milkshake","Chocolate Milkshake","chocshake",7],
+["ice_cream","Ice Cream","icecream",6]
 ];
 
-const machines=[
- ["blender","Blender","textures/blocks/blender"],
- ["mixer","Food Mixer","textures/blocks/mixer"],
- ["fryer","Deep Fryer","textures/blocks/fryer"],
- ["counter","Food Preparation Counter","textures/blocks/counter"]
-];
-
-function tex(kind){
- const c=document.createElement("canvas");
- c.width=c.height=32;
- const x=c.getContext("2d");
- const r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
- const outline=(a,b,w,h,col="#503827")=>{
-  x.strokeStyle=col;x.strokeRect(a+.5,b+.5,w-1,h-1)
- };
- if(kind==="burger"){
-  r(6,19,20,5,"#623b27");r(7,16,18,4,"#914c2c");
-  r(6,14,20,3,"#4f9b43");r(7,13,18,3,"#f4c342");
-  r(5,7,22,9,"#d69a4f");r(7,6,18,4,"#efbd76");
-  r(10,9,2,1,"#fff0c6");r(17,7,2,1,"#fff0c6");
-  r(21,10,2,1,"#fff0c6");outline(5,6,22,19);
- }
- else if(kind==="fries"){
-  r(8,14,16,13,"#b92f27");
-  [[9,4],[13,2],[17,5],[21,3]].forEach(([a,b])=>{
-   r(a,b,3,18-b,"#f0bb4d");r(a,b,1,18-b,"#ffe08a");
-   outline(a,b,3,18-b,"#aa7537");
-  });
-  outline(8,14,16,13);
- }
- else if(kind==="nugget"){
-  [[7,12,10,9],[17,7,9,10],[13,19,11,7]].forEach(a=>{
-   r(...a,"#d59a53");r(a[0]+2,a[1]+1,4,2,"#f2c477");
-   r(a[0]+3,a[1]+5,3,2,"#ae743b");outline(...a);
-  });
- }
- else if(kind==="pizza"){
-  x.fillStyle="#bd8041";x.beginPath();x.moveTo(4,25);x.lineTo(16,5);x.lineTo(28,25);x.fill();
-  x.fillStyle="#edc579";x.beginPath();x.moveTo(7,22);x.lineTo(16,8);x.lineTo(25,22);x.fill();
-  r(4,24,24,3,"#9d5731");
-  [[13,15],[18,18],[16,11],[11,20]].forEach(([a,b])=>r(a,b,3,3,"#b9332c"));
-  r(17,14,2,2,"#559b43");
- }
- else if(kind==="shake"||kind==="drink"){
-  r(9,8,14,19,kind==="shake"?"#d78aa9":"#b92d35");
-  r(7,6,18,4,"#fff0d9");r(11,12,10,12,"#efb9d0");
-  r(12,12,3,10,"#ffdce8");r(18,1,2,8,"#f7f7f7");
-  outline(9,8,14,19);
- }
- else if(kind==="cookie"){
-  x.fillStyle="#bd8148";x.beginPath();x.arc(16,16,10,0,7);x.fill();
-  [[11,12],[18,10],[15,18],[21,20],[10,21]].forEach(([a,b])=>r(a,b,2,2,"#603c2a"));
-  outline(6,6,20,20);
- }
- else if(kind==="taco"){
-  x.fillStyle="#dda85f";x.beginPath();x.arc(16,21,12,Math.PI,0);x.fill();
-  r(7,15,18,4,"#4b9845");r(9,12,14,3,"#d74a31");
-  r(11,18,11,3,"#e6bd42");outline(5,9,22,16);
- }
- else if(kind==="sandwich"){
-  r(6,9,21,16,"#dca65d");r(8,12,17,4,"#4c9744");
-  r(9,16,15,4,"#9a4c30");r(8,20,17,3,"#f2c247");
-  outline(6,9,21,16);
- }
- else if(kind==="pie"){
-  r(6,13,20,12,"#9a5932");r(7,9,18,12,"#e4ad61");
-  r(9,12,14,2,"#f5d28c");outline(6,9,20,16);
- }
- else{
-  x.fillStyle="#e8e6d9";x.beginPath();x.arc(16,17,12,0,7);x.fill();
-  x.strokeStyle="#85877e";x.stroke();
-  x.fillStyle="#d69a50";x.beginPath();x.arc(16,17,8,0,7);x.fill();
-  r(12,13,4,3,"#5b9b4a");r(18,18,4,3,"#b83d31");
- }
- return c;
-}
-
-function blockTex(type){
- const c=document.createElement("canvas");c.width=c.height=32;
- const x=c.getContext("2d");
- const r=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
- if(type==="blender"){
-  r(0,0,32,32,"#536773");r(4,3,24,27,"#9eabb0");
-  r(9,4,14,17,"#b6dce0");r(11,7,10,12,"#579aaa");
-  r(13,9,3,7,"#d6f4f4");r(9,22,14,5,"#333d44");
-  r(23,23,3,3,"#68d277");
- }else if(type==="mixer"){
-  r(0,0,32,32,"#755039");r(5,3,22,5,"#c2c6c4");
-  r(7,9,18,16,"#aeb7b9");r(9,10,14,11,"#e0b777");
-  r(13,5,6,9,"#777f82");r(14,14,4,7,"#707a7e");
-  r(10,26,12,2,"#485257");
- }else if(type==="fryer"){
-  r(0,0,32,32,"#77858c");r(4,3,24,26,"#b3b9b9");
-  r(7,5,18,15,"#313b43");r(9,7,14,11,"#c18c40");
-  [10,14,18,22].forEach(a=>r(a,8,2,8,"#f2c36c"));
-  r(7,22,18,4,"#323b43");r(23,23,3,3,"#64ce70");
- }else{
-  r(0,0,32,32,"#765039");r(0,3,32,8,"#c2c7c4");
-  r(0,12,32,3,"#42494b");r(3,17,26,12,"#a76d42");
-  r(5,19,22,8,"#c08c56");r(0,15,32,1,"#f0dfc7");
- }
- return c;
-}
-
-function png(canvas){
- return new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-}
-
-function preview(){
- foods.slice(0,10).forEach(f=>{
-  const d=document.createElement("div");d.className="tile";
-  const c=tex(f[3]);d.appendChild(c);
-  const b=document.createElement("b");b.textContent=f[1];d.appendChild(b);
-  $("previews").appendChild(d);
- });
-}
-preview();
+const machines=["blender","mixer","fryer","counter"];
+const machineNames={
+blender:"Blender",mixer:"Mixer",fryer:"Deep Fryer",counter:"Preparation Counter"
+};
+const $=id=>document.getElementById(id);
 
 function uuid(){
- return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
-  const r=Math.random()*16|0;
-  return (c==="x"?r:(r&3|8)).toString(16);
- });
+return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+let r=Math.random()*16|0;
+return(c==="x"?r:(r&3|8)).toString(16);
+});
+}
+function makeCanvas(){
+let c=document.createElement("canvas");
+c.width=32;c.height=32;
+return c;
+}
+function drawFood(type){
+let c=makeCanvas(),g=c.getContext("2d");
+g.imageSmoothingEnabled=false;
+const p=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+const e=(x,y,w,h,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()};
+const outline=(x,y,w,h,color="#70401f")=>p(x,y,w,h,color);
+
+p(4,27,24,2,"#34241c");
+switch(type){
+case"burger":case"cheese":case"sandwich":
+p(5,21,22,5,"#b66b29");p(6,20,20,3,"#e4a34a");
+p(5,18,22,3,"#70401f");p(6,16,20,3,"#54a73b");
+p(7,15,18,2,"#e4c43d");
+if(type==="cheese")p(8,17,16,3,"#ffc928");
+p(6,11,20,5,"#9b4c22");p(7,10,18,2,"#e5a04d");
+e(12,11,1,0.7,"#fff0c0");e(19,12,1,0.7,"#fff0c0");
+p(5,24,22,2,"#78401f");
+break;
+case"fries":
+p(7,14,18,14,"#b83c20");p(8,15,16,11,"#f2b23d");
+for(let i=0;i<7;i++){let x=8+i*2.2;p(x,5+(i%3),2,14,"#f5c54d");p(x,6+(i%3),1,10,"#ffe18a")}
+p(8,23,16,2,"#d98b2e");
+break;
+case"nuggets":case"chicken":
+for(let i=0;i<4;i++){
+let x=[5,15,8,19][i],y=[13,10,19,18][i];
+e(x+3,y+3,4,4,"#a75a24");e(x+3,y+2,3.4,3,"#d99343");
+p(x+1,y+1,3,2,"#efbd69");
+p(x+2,y+4,3,1,"#f3c879");
+}
+break;
+case"pizza":
+e(16,17,13,12,"#9c5428");e(16,16,12,11,"#e6a64c");
+e(16,15,10,9,"#f6d36a");
+for(let [x,y] of [[11,12],[18,11],[22,18],[14,20],[19,22]])e(x,y,2,2,"#bd3c2a");
+for(let [x,y] of [[13,16],[20,14],[17,19]])e(x,y,1,1,"#fff0a0");
+break;
+case"shake":case"smoothie":case"chocshake":case"lemonade":
+p(10,9,13,17,"#e9d8b8");p(11,10,11,14,type==="shake"?"#f5e6c7":type==="smoothie"?"#e65c85":type==="chocshake"?"#75432e":"#f4dc58");
+p(10,8,13,3,"#f7f0df");p(15,3,2,8,"#ed6a36");
+p(12,12,2,2,"#fff0d1");p(17,17,2,2,"#fff0d1");
+p(10,26,13,2,"#b7a28c");
+break;
+case"cookie":
+e(16,18,12,10,"#a85d2c");e(16,17,11,9,"#d9934a");
+for(let [x,y] of [[11,14],[18,12],[21,18],[14,21],[19,22],[15,16]])p(x,y,2,2,"#63351f");
+break;
+case"taco":
+p(5,18,22,7,"#d69a3d");p(6,15,20,7,"#f2c66a");
+p(7,14,18,4,"#58a83f");p(9,12,14,4,"#a34a2d");
+p(8,17,16,2,"#e3d15a");p(7,22,18,2,"#a5682b");
+break;
+case"hotdog":
+p(4,16,24,8,"#d99a45");p(6,14,20,10,"#e9bd70");
+p(7,17,18,5,"#a83c2d");p(8,17,16,2,"#e3b64d");
+p(10,15,12,2,"#f2d58a");
+break;
+case"pie":
+p(5,14,22,12,"#9c5428");p(7,11,18,7,"#d98b39");
+p(8,13,16,3,"#f0c16b");p(9,17,14,2,"#a94c29");
+p(12,12,2,2,"#e8a34a");p(18,12,2,2,"#e8a34a");
+break;
+case"rings":
+for(let i=0;i<4;i++){
+e(9+i*4,17+(i%2)*4,4,4,"#c17a2c");
+e(9+i*4,17+(i%2)*4,2,2,"#e9b75b");
+}
+break;
+case"pancake":
+for(let i=0;i<3;i++){e(16,21-i*5,11,4,"#a8672b");e(16,20-i*5,10,3,"#e5b65e")}
+p(14,5,5,3,"#f5d34d");p(15,8,3,3,"#f5d34d");
+break;
+case"brownie":
+p(7,12,18,13,"#61321f");p(8,10,16,14,"#81442a");
+p(9,11,14,3,"#a66a43");p(11,15,2,2,"#4b281c");
+p(18,18,3,2,"#4b281c");p(13,21,3,2,"#4b281c");
+break;
+case"donut":
+e(16,17,12,11,"#b76b2e");e(16,17,10,9,"#e7ad5b");
+e(16,17,3,3,"#302019");
+e(16,15,10,5,"#e95d83");
+p(10,12,3,1,"#fff0c2");p(18,12,3,1,"#fff0c2");
+break;
+case"icecream":
+p(11,20,10,8,"#c18a42");p(12,20,8,6,"#e6b45f");
+e(16,15,7,7,"#f4e7c4");e(16,10,6,6,"#f0c2ce");
+p(14,7,4,2,"#fff0d6");
+break;
+}
+return c;
 }
 
-async function build(){
- $("create").disabled=true;
- const status=$("status"),bar=$("progress");
- const set=(p,s)=>{bar.style.width=p+"%";status.textContent=s};
- try{
-  if(!window.JSZip)throw Error("Could not load the ZIP library. Check your internet connection.");
-  set(3,"Creating resource pack...");
-  const rp=new JSZip(),bp=new JSZip();
-  const rpHeader=uuid(),rpModule=uuid(),bpHeader=uuid(),bpModule=uuid(),scriptModule=uuid();
+function showFoods(){
+$("foods").innerHTML="";
+for(const f of foods){
+let div=document.createElement("div");
+div.className="food";
+let c=drawFood(f[2]);
+div.appendChild(c);
+let s=document.createElement("span");
+s.textContent=f[1];
+div.appendChild(s);
+$("foods").appendChild(div);
+}
+}
+showFoods();
 
-  rp.file("manifest.json",JSON.stringify({
-   format_version:2,
-   header:{name:"Fast Food Craft - Resources",description:"Food and restaurant textures",uuid:rpHeader,version:[1,0,0],min_engine_version:[1,21,0]},
-   modules:[{type:"resources",uuid:rpModule,version:[1,0,0]}]
-  },null,2));
+async function buildAddon(){
+const button=$("build");
+button.disabled=true;
+button.textContent="BUILDING...";
+const status=$("status");
+try{
+if(typeof JSZip==="undefined")throw new Error("Could not load JSZip. Connect to the internet and reload this page.");
+const zip=new JSZip();
+const bp=uuid(),rp=uuid();
+const foodsFolder=foods.map(f=>f[0]);
+const itemAtlas={};
+const terrainAtlas={};
 
-  bp.file("manifest.json",JSON.stringify({
-   format_version:2,
-   header:{name:"Fast Food Craft - Behavior",description:"Food, recipes and interactive machines",uuid:bpHeader,version:[1,0,0],min_engine_version:[1,21,0]},
-   modules:[
-    {type:"data",uuid:bpModule,version:[1,0,0]},
-    {type:"script",language:"javascript",uuid:scriptModule,version:[1,0,0],entry:"scripts/main.js"}
-   ],
-   dependencies:[
-    {uuid:rpHeader,version:[1,0,0]},
-    {module_name:"@minecraft/server",version:"2.0.0"},
-    {module_name:"@minecraft/server-ui",version:"2.0.0"}
-   ]
-  },null,2));
+function addJSON(path,obj){zip.file(path,JSON.stringify(obj,null,2));}
+function addCanvas(path,canvas){
+return new Promise(resolve=>canvas.toBlob(blob=>{
+zip.file(path,blob);resolve();
+},"image/png"));
+}
+function packManifest(name,description,modules,dependencies=[]){
+return{
+format_version:2,
+header:{name,description,uuid:uuid(),version:[1,0,0],min_engine_version:[1,21,0]},
+modules,
+dependencies
+};
+}
+const bpManifest=packManifest(
+"Fast Food Craft BP",
+"Food items and interactive kitchen machines",
+[
+{type:"data",uuid:uuid(),version:[1,0,0]},
+{type:"script",language:"javascript",uuid:uuid(),version:[1,0,0],entry:"scripts/main.js"}
+],
+[
+{module_name:"@minecraft/server",version:"2.0.0"},
+{module_name:"@minecraft/server-ui",version:"2.0.0"},
+{uuid:rp,version:[1,0,0]}
+]
+);
+const rpManifest=packManifest(
+"Fast Food Craft RP",
+"Pixel food and kitchen machine textures",
+[{type:"resources",uuid:uuid(),version:[1,0,0]}],
+[{uuid:bp,version:[1,0,0]}]
+);
+addJSON("Fast Food Craft BP/manifest.json",bpManifest);
+addJSON("Fast Food Craft RP/manifest.json",rpManifest);
 
-  const itemTextures={resource_pack_name:"fastfood",texture_name:"atlas.items",texture_data:{}};
-  const terrainTextures={resource_pack_name:"fastfood",texture_name:"atlas.terrain",texture_data:{}};
+let itemDefs=[];
+let lang=["pack.name=Fast Food Craft","pack.description=Food and kitchen machines"];
+for(const f of foods){
+const id=f[0],name=f[1];
+itemAtlas[id]={textures:"textures/items/"+id};
+itemDefs.push({
+format_version:"1.21.0",
+"minecraft:item":{
+description:{identifier:"fastfood:"+id,menu_category:{category:"items"}},
+components:{
+"minecraft:icon":id,
+"minecraft:display_name":{value:name},
+"minecraft:max_stack_size":64,
+"minecraft:food":{
+nutrition:f[3],
+saturation_modifier:"normal",
+can_always_eat:false
+},
+"minecraft:use_modifiers":{use_duration:1.6,movement_modifier:0.35}
+}
+}
+});
+lang["item.fastfood:"+id+".name"]=name;
+await addCanvas("Fast Food Craft RP/textures/items/"+id+".png",drawFood(f[2]));
+}
+addJSON("Fast Food Craft RP/textures/item_texture.json",{resource_pack_name:"Fast Food Craft",texture_name:"atlas.items",texture_data:itemAtlas});
+addJSON("Fast Food Craft BP/items/items.json",itemDefs);
 
-  set(12,"Creating food items and textures...");
-  for(let i=0;i<foods.length;i++){
-   const [id,name,ingredient,kind]=foods[i];
-   const key=NS+":"+id;
-   const c=tex(kind);
-   const blob=await png(c);
-   const path="textures/items/"+id+".png";
-   rp.file(path,blob);
-   itemTextures.texture_data[id]={textures:"textures/items/"+id};
+const blockTextures={
+blender:["#c6d8df","#5c7786","#e9f5f4"],
+mixer:["#c3c5c7","#6d747b","#f3b23e"],
+fryer:["#8a9298","#42494f","#d88a32"],
+counter:["#b77b4a","#71462b","#e6bd83"]
+};
+for(const m of machines){
+let c=makeCanvas(),g=c.getContext("2d");
+let colors=blockTextures[m];
+g.fillStyle=colors[0];g.fillRect(2,2,28,28);
+g.fillStyle=colors[1];g.fillRect(2,2,28,5);
+g.fillStyle=colors[2];
+if(m==="blender"){g.fillRect(11,8,10,15);g.fillRect(14,5,4,3);g.fillRect(9,24,14,4)}
+if(m==="mixer"){g.fillRect(7,8,18,5);g.fillRect(13,13,6,11);g.fillRect(8,24,16,3)}
+if(m==="fryer"){g.fillRect(6,9,20,12);g.fillRect(8,12,16,6);g.fillRect(10,23,12,3)}
+if(m==="counter"){g.fillRect(4,10,24,13);g.fillRect(4,24,4,5);g.fillRect(24,24,4,5)}
+terrainAtlas[m]={textures:"textures/blocks/"+m};
+await addCanvas("Fast Food Craft RP/textures/blocks/"+m+".png",c);
+addJSON("Fast Food Craft BP/blocks/"+m+".json",{
+format_version:"1.21.0",
+"minecraft:block":{
+description:{identifier:"fastfood:"+m,menu_category:{category:"construction"}},
+components:{
+"minecraft:destructible_by_mining":{seconds_to_destroy:2},
+"minecraft:material_instances":{
+"*":{texture:m,render_method:"opaque"}
+}
+}
+}
+});
+lang["tile.fastfood:"+m+".name"]=machineNames[m];
+}
+addJSON("Fast Food Craft RP/textures/terrain_texture.json",{resource_pack_name:"Fast Food Craft",texture_name:"atlas.terrain",padding:8,num_mip_levels:4,texture_data:terrainAtlas});
+addJSON("Fast Food Craft BP/texts/languages.json",["en_US"]);
+zip.file("Fast Food Craft BP/texts/en_US.lang",lang.join("\n"));
+zip.file("Fast Food Craft RP/texts/languages.json",JSON.stringify(["en_US"]));
+zip.file("Fast Food Craft RP/texts/en_US.lang",lang.join("\n"));
 
-   bp.file("items/"+id+".json",JSON.stringify({
-    format_version:"1.20.50",
-    "minecraft:item":{
-     description:{identifier:key,menu_category:{category:"items"}},
-     components:{
-      "minecraft:icon":id,
-      "minecraft:display_name":{value:name},
-      "minecraft:max_stack_size":64,
-      "minecraft:food":{
-       nutrition:kind==="drink"?3:6,
-       saturation_modifier:"normal",
-       can_always_eat:false
-      }
-     }
-    }
-   },null,2));
-   set(12+Math.round(i/foods.length*22),"Creating "+name+"...");
-  }
-
-  rp.file("textures/item_texture.json",JSON.stringify(itemTextures,null,2));
-
-  set(38,"Creating machine blocks...");
-  const machineIds=[];
-  for(const [id,name] of machines){
-   const key=NS+":"+id;
-   machineIds.push(key);
-   const c=blockTex(id);
-   rp.file("textures/blocks/"+id+".png",await png(c));
-   terrainTextures.texture_data[id]={textures:"textures/blocks/"+id};
-   bp.file("blocks/"+id+".json",JSON.stringify({
-    format_version:"1.21.0",
-    "minecraft:block":{
-     description:{identifier:key,menu_category:{category:"construction",group:"itemGroup.name.construction"}},
-     components:{
-      "minecraft:geometry":"minecraft:geometry.full_block",
-      "minecraft:material_instances":{"*":{texture:id,render_method:"opaque"}},
-      "minecraft:destructible_by_mining":{seconds_to_destroy:2}
-     }
-    }
-   },null,2));
-  }
-  rp.file("textures/terrain_texture.json",JSON.stringify(terrainTextures,null,2));
-
-  set(48,"Creating food recipes...");
-  for(const [id,name,ingredient] of foods){
-   bp.file("recipes/"+id+".json",JSON.stringify({
-    format_version:"1.20.10",
-    "minecraft:recipe_shapeless":{
-     description:{identifier:NS+":"+id+"_recipe"},
-     tags:["crafting_table"],
-     ingredients:[{item:ingredient}],
-     result:{item:NS+":"+id,count:1}
-    }
-   },null,2));
-  }
-
-  set(58,"Creating cooking recipes...");
-  for(const [id,name] of foods){
-   bp.file("recipes/cook_"+id+".json",JSON.stringify({
-    format_version:"1.20.10",
-    "minecraft:recipe_furnace":{
-     description:{identifier:NS+":cook_"+id},
-     tags:["furnace"],
-     input:NS+":"+id,
-     output:NS+":"+id
-    }
-   },null,2));
-  }
-
-  set(68,"Creating machine user interfaces...");
-  const script=`
+const script=`
 import { world, system, ItemStack } from "@minecraft/server";
-import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { ActionFormData } from "@minecraft/server-ui";
 
+const foods = [
+${foods.map(f=>`{id:"fastfood:${f[0]}",name:${JSON.stringify(f[1])}}`).join(",\n")}
+];
 const machines = {
- "fastfood:blender": {
-  title:"🥤 Blender",
-  choices:[
-   ["Strawberry Smoothie","fastfood:strawberry_smoothie","minecraft:sweet_berries"],
-   ["Milkshake","fastfood:milkshake","minecraft:milk_bucket"]
-  ]
- },
- "fastfood:mixer": {
-  title:"🥣 Food Mixer",
-  choices:[
-   ["Pancakes","fastfood:pancake","minecraft:wheat"],
-   ["Chocolate Cookie","fastfood:chocolate_cookie","minecraft:cocoa_beans"],
-   ["Donut","fastfood:donut","minecraft:wheat"]
-  ]
- },
- "fastfood:fryer": {
-  title:"🍟 Deep Fryer",
-  choices:[
-   ["French Fries","fastfood:fries","minecraft:potato"],
-   ["Chicken Nuggets","fastfood:chicken_nuggets","minecraft:chicken"],
-   ["Onion Rings","fastfood:onion_rings","minecraft:onion"],
-   ["Fried Chicken","fastfood:fried_chicken","minecraft:chicken"]
-  ]
- },
- "fastfood:counter": {
-  title:"🍔 Food Counter",
-  choices:[
-   ["Classic Burger","fastfood:burger","minecraft:beef"],
-   ["Cheeseburger","fastfood:cheeseburger","minecraft:beef"],
-   ["Pizza","fastfood:pizza","minecraft:bread"],
-   ["Taco","fastfood:taco","minecraft:cooked_beef"],
-   ["Hot Dog","fastfood:hot_dog","minecraft:cooked_porkchop"],
-   ["Chicken Sandwich","fastfood:chicken_sandwich","minecraft:cooked_chicken"]
-  ]
- }
+"fastfood:blender":"Blender",
+"fastfood:mixer":"Mixer",
+"fastfood:fryer":"Deep Fryer",
+"fastfood:counter":"Preparation Counter"
 };
 
-function countItem(player,id){
- const inv=player.getComponent("minecraft:inventory")?.container;
- if(!inv)return -1;
- let count=0;
- for(let i=0;i<inv.size;i++){
-  const item=inv.getItem(i);
-  if(item?.typeId===id)count+=item.amount;
+function openMachine(player, blockId){
+ const machineName = machines[blockId];
+ if(!machineName) return;
+ const form = new ActionFormData()
+  .title("§l§6"+machineName)
+  .body("§fChoose something to make:");
+ for(const food of foods){
+  form.button(food.name);
  }
- return count;
-}
-function removeItem(player,id){
- const inv=player.getComponent("minecraft:inventory")?.container;
- if(!inv)return false;
- for(let i=0;i<inv.size;i++){
-  const item=inv.getItem(i);
-  if(item?.typeId===id){
-   if(item.amount===1)inv.setItem(i,undefined);
-   else {item.amount--;inv.setItem(i,item);}
-   return true;
-  }
- }
- return false;
-}
-function giveItem(player,id){
- const inv=player.getComponent("minecraft:inventory")?.container;
- if(!inv)return;
- const stack=new ItemStack(id,1);
- const left=inv.addItem(stack);
- if(left)player.dimension.spawnItem(left,player.location);
-}
-async function openMachine(player,machine){
- const data=machines[machine];
- if(!data)return;
- const form=new ModalFormData()
-  .title(data.title)
-  .dropdown("Choose what to make",data.choices.map(c=>c[0]),0)
-  .submitButton("MAKE FOOD");
- try{
-  const result=await form.show(player);
-  if(result.canceled)return;
-  const choice=data.choices[result.formValues[0]];
-  if(!choice)return;
-  const [name,output,ingredient]=choice;
-  if(countItem(player,ingredient)<1){
-   player.sendMessage("§cYou need "+ingredient+" to make "+name+".");
-   return;
-  }
-  if(!removeItem(player,ingredient))return;
-  giveItem(player,output);
-  player.sendMessage("§aMade: "+name+"!");
- }catch(e){}
+ form.show(player).then(result=>{
+  if(result.canceled || result.selection===undefined) return;
+  const selected=foods[result.selection];
+  if(!selected) return;
+  system.run(()=>{
+   try{
+    const inventory=player.getComponent("minecraft:inventory");
+    if(!inventory || !inventory.container) return;
+    inventory.container.addItem(new ItemStack(selected.id,1));
+    player.sendMessage("§aMade: §f"+selected.name+"!");
+   }catch(error){
+    player.sendMessage("§cCould not give the food item: "+error);
+   }
+  });
+ }).catch(error=>player.sendMessage("§cMenu error: "+error));
 }
 
-world.beforeEvents.playerInteractWithBlock.subscribe(ev=>{
- const id=ev.block.typeId;
- if(!machines[id])return;
- const player=ev.player;
+world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+ const id=event.block.typeId;
+ if(!machines[id]) return;
+ const player=event.player;
  system.run(()=>openMachine(player,id));
 });
 `;
-  bp.file("scripts/main.js",script);
+zip.file("Fast Food Craft BP/scripts/main.js",script);
 
-  set(78,"Creating language files...");
-  const lang=[
-   "itemGroup.name.fastfood=Fast Food Craft",
-   ...foods.map(f=>"item.fastfood:"+f[0]+".name="+f[1]),
-   "tile.fastfood:blender.name=Blender",
-   "tile.fastfood:mixer.name=Food Mixer",
-   "tile.fastfood:fryer.name=Deep Fryer",
-   "tile.fastfood:counter.name=Food Preparation Counter"
-  ].join("\n");
-  rp.file("texts/en_US.lang",lang+"\n");
-  rp.file("texts/languages.json",JSON.stringify(["en_US"]));
-
-  set(84,"Packing Resource Pack...");
-  const rpBlob=await rp.generateAsync({type:"blob",compression:"DEFLATE"});
-  const bpBlob=await bp.generateAsync({type:"blob",compression:"DEFLATE"});
-
-  set(91,"Combining packs into one add-on...");
-  const outer=new JSZip();
-  outer.file("FastFood_Resources.mcpack",rpBlob);
-  outer.file("FastFood_Behavior.mcpack",bpBlob);
-  const finalBlob=await outer.generateAsync({type:"blob",compression:"DEFLATE"});
-
-  const url=URL.createObjectURL(finalBlob);
-  const a=document.createElement("a");
-  a.href=url;a.download="FastFood_Craft_Studio.mcaddon";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),10000);
-
-  set(100,"Done! Your add-on has been created and downloaded.");
- }catch(err){
-  console.error(err);
-  status.textContent="Error: "+err.message;
- }
- $("create").disabled=false;
+status.textContent="Creating the .mcaddon file...";
+const blob=await zip.generateAsync({type:"blob"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="Fast_Food_Craft.mcaddon";
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),30000);
+status.textContent="Finished! Your Fast_Food_Craft.mcaddon download should appear.";
+}catch(err){
+status.textContent="ERROR: "+err.message;
+console.error(err);
+}finally{
+button.disabled=false;
+button.textContent="BUILD & DOWNLOAD ADD-ON";
 }
-$("create").addEventListener("click",build);
+}
 </script>
 </body>
 </html>
